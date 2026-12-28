@@ -126,7 +126,7 @@ export const init: CommandSpec<InitInput, { file: string; modelId: string }> = {
     if (await host.exists(file)) return usage(`${rel(host, file)} already exists; refusing to overwrite it.`);
     const doc: ModelDoc = {
       $schema: 'https://schemas.stc.invalid/model.schema.v1.json',
-      formatVersion: '1.13',
+      formatVersion: '1.14',
       model: { id, name: input.name },
       settings: {},
       imports: [],
@@ -936,7 +936,7 @@ async function importInto(
     if (await host.exists(file)) return usage(`${rel(host, file)} already exists; refusing to overwrite it (use --into to add to it).`);
     const doc: ModelDoc = {
       $schema: 'https://schemas.stc.invalid/model.schema.v1.json',
-      formatVersion: '1.13',
+      formatVersion: '1.14',
       model: { id: plan.modelId, name: plan.modelId },
       settings: {},
       imports: [],

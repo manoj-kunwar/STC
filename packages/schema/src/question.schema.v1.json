@@ -51,7 +51,7 @@
           "description": "ANDed with the scenario predicate.",
           "type": "array",
           "items": {
-            "$ref": "model.schema.v1.json#/$defs/expr"
+            "$ref": "model.schema.v1.json#/$defs/boolExpr"
           }
         }
       },

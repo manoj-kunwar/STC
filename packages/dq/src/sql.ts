@@ -1,5 +1,5 @@
 import { parseRef, type RegistryView } from '@stc/core';
-import type { Expectation, Expr, ModelDoc, ModelObject, Operand, PhysicalObject } from '@stc/schema';
+import type { Expectation, BoolExpr, ModelDoc, ModelObject, Operand, PhysicalObject } from '@stc/schema';
 import { businessKey, findAttr, findObject, modelOf, vvlOf, type Scope } from './resolve.js';
 
 export type Dialect = 'duckdb';
@@ -133,7 +133,7 @@ function table(model: ModelDoc, t: PhysicalObject, object: ModelObject): Table {
   };
 }
 
-function expr(e: Expr, t: Table, s: Scope): string {
+function expr(e: BoolExpr, t: Table, s: Scope): string {
   const operand = (o: Operand): string => ('attr' in o ? t.col(o.attr) : literal(o.value));
   switch (e.op) {
     case 'and':

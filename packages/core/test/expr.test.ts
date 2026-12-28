@@ -1,4 +1,4 @@
-import { schemas, type Expr } from '@stc/schema';
+import { schemas, type BoolExpr } from '@stc/schema';
 import { describe, expect, it } from 'vitest';
 import { evaluateExpr, type Scalar } from '../src/index.js';
 
@@ -14,12 +14,12 @@ const row: Record<string, Scalar | null> = {
 };
 const lookup = (attr: string): Scalar | null | undefined => row[attr];
 
-const T: Expr = { op: 'eq', left: { value: 1 }, right: { value: 1 } };
-const F: Expr = { op: 'eq', left: { value: 1 }, right: { value: 2 } };
-const U: Expr = { op: 'eq', left: { attr: 'att_notional' }, right: { value: 1 } };
+const T: BoolExpr = { op: 'eq', left: { value: 1 }, right: { value: 1 } };
+const F: BoolExpr = { op: 'eq', left: { value: 1 }, right: { value: 2 } };
+const U: BoolExpr = { op: 'eq', left: { attr: 'att_notional' }, right: { value: 1 } };
 
 // [label, expr, expected]; null = SQL UNKNOWN
-const cases: [string, Expr, boolean | null][] = [
+const cases: [string, BoolExpr, boolean | null][] = [
   ['eq attr/value', { op: 'eq', left: { attr: 'att_status' }, right: { value: 'CLOSED' } }, true],
   ['ne attr/value', { op: 'ne', left: { attr: 'att_status' }, right: { value: 'CLOSED' } }, false],
   ['lt numbers', { op: 'lt', left: { attr: 'att_balance' }, right: { attr: 'att_limit' } }, true],
@@ -53,8 +53,8 @@ describe('evaluateExpr', () => {
     expect(evaluateExpr(e, lookup)).toBe(expected);
   });
 
-  it('covers every Expr op in the schema', () => {
-    const variants = (schemas.model.$defs as { expr: { oneOf: { properties: { op: { enum?: string[]; const?: string } } }[] } }).expr.oneOf;
+  it('covers every BoolExpr op in the schema', () => {
+    const variants = (schemas.model.$defs as { boolExpr: { oneOf: { properties: { op: { enum?: string[]; const?: string } } }[] } }).boolExpr.oneOf;
     const schemaOps = variants.flatMap((v) => v.properties.op.enum ?? [v.properties.op.const!]).sort();
     expect([...new Set(cases.map(([, e]) => e.op))].sort()).toEqual(schemaOps);
   });

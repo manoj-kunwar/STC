@@ -5,7 +5,7 @@ import type {
   CogitatorManifest,
   DqDoc,
   DqOp,
-  Expr,
+  BoolExpr,
   Ledger,
   ModelDoc,
   ModelOp,
@@ -13,12 +13,19 @@ import type {
   OntologyOp,
   QuestionSet,
   RegistryDoc,
+  ValueExpr,
 } from '../dist/validators.js';
 
-export const rule: Expr = {
+export const rule: BoolExpr = {
   op: 'gt',
   left: { attr: 'att_maturity_date' },
   right: { attr: 'att_start_date' },
+};
+
+export const derived: ValueExpr = {
+  op: 'sub',
+  left: { attr: 'att_principal' },
+  right: { op: 'coalesce', args: [{ attr: 'att_provision' }, { value: 0 }] },
 };
 
 export const model: ModelDoc = {
@@ -33,7 +40,11 @@ export const model: ModelDoc = {
       id: 'obj_loan',
       name: 'Loan',
       layers: ['logical'],
-      attributes: [{ id: 'att_principal', name: 'Principal', logicalType: 'decimal', precision: 18, scale: 2 }],
+      attributes: [
+        { id: 'att_principal', name: 'Principal', logicalType: 'decimal', precision: 18, scale: 2 },
+        { id: 'att_provision', name: 'Provision', logicalType: 'decimal', precision: 18, scale: 2 },
+        { id: 'att_net_exposure', name: 'Net exposure', logicalType: 'decimal', precision: 18, scale: 2, derivation: derived },
+      ],
       rules: [{ name: 'Maturity after start', expr: rule }],
       physicalization: { pattern: '1:1', params: { columns: [{ attr: 'att_principal', physicalType: 'DECIMAL(18,2)' }] } },
     },

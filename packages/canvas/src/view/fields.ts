@@ -101,7 +101,7 @@ export const attributeFields = (vvls: Options): FieldDef[] => [
   { key: 'default', label: 'Default', kind: 'scalar' },
   { key: 'distribution', label: 'Distribution hints (JSON)', kind: 'json', advanced: true, example: { nullRate: 0.05, cardinality: 1000 } },
   { key: 'applicableWhen', label: 'Applicable when (JSON)', kind: 'json', advanced: true, example: { op: 'eq', left: { attr: 'att_product_type' }, right: { value: 'MORTGAGE' } } },
-  { key: 'derivation', label: 'Derivation (JSON)', kind: 'json', advanced: true, example: { op: 'gt', left: { attr: 'att_interest_rate' }, right: { value: 0 } } },
+  { key: 'derivation', label: 'Derivation (JSON)', kind: 'json', advanced: true, example: { op: 'sub', left: { attr: 'att_principal' }, right: { value: 0 } } },
   { key: 'classification', label: 'Classification', kind: 'text' },
   { key: 'owner', label: 'Owner', kind: 'text' },
   { key: 'steward', label: 'Steward', kind: 'text' },

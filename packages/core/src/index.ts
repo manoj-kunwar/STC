@@ -28,4 +28,4 @@ export { physicalType } from './physicalize/types.js';
 export { rootOf } from './physicalize/patterns/subtype.js';
 export { createRng, type Clock, type Rng } from './util/rng.js';
 export { sha256Hex } from './util/sha256.js';
-export { evaluateExpr, type AttrLookup, type Scalar } from './expr/evaluate.js';
+export { evaluateExpr, evaluateValueExpr, type AttrLookup, type Scalar } from './expr/evaluate.js';

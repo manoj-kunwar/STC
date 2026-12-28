@@ -533,10 +533,10 @@
         }
       ]
     },
-    "expr": {
-      "title": "Expr",
-      "$comment": "D51.",
-      "description": "Structured boolean expression. STC stores it and checks its references, but does not evaluate it yet.",
+    "boolExpr": {
+      "title": "BoolExpr",
+      "$comment": "D51. Called Expr before #131, when derivations moved to ValueExpr.",
+      "description": "Structured boolean expression. STC checks its references and evaluates it with SQL three-valued logic.",
       "type": "object",
       "discriminator": {
         "propertyName": "op"
@@ -546,7 +546,7 @@
       ],
       "oneOf": [
         {
-          "title": "ExprLogical",
+          "title": "BoolExprLogical",
           "type": "object",
           "properties": {
             "op": {
@@ -558,7 +558,7 @@
             "args": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/expr"
+                "$ref": "#/$defs/boolExpr"
               },
               "minItems": 1
             }
@@ -570,14 +570,14 @@
           "additionalProperties": false
         },
         {
-          "title": "ExprNot",
+          "title": "BoolExprNot",
           "type": "object",
           "properties": {
             "op": {
               "const": "not"
             },
             "arg": {
-              "$ref": "#/$defs/expr"
+              "$ref": "#/$defs/boolExpr"
             }
           },
           "required": [
@@ -587,7 +587,7 @@
           "additionalProperties": false
         },
         {
-          "title": "ExprCompare",
+          "title": "BoolExprCompare",
           "type": "object",
           "properties": {
             "op": {
@@ -615,7 +615,7 @@
           "additionalProperties": false
         },
         {
-          "title": "ExprIn",
+          "title": "BoolExprIn",
           "type": "object",
           "properties": {
             "op": {
@@ -643,7 +643,7 @@
           "additionalProperties": false
         },
         {
-          "title": "ExprIsNull",
+          "title": "BoolExprIsNull",
           "type": "object",
           "properties": {
             "op": {
@@ -687,6 +687,104 @@
           },
           "required": [
             "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "valueExpr": {
+      "title": "ValueExpr",
+      "$comment": "Additive: model formatVersion 1.14. D51, D56, #131.",
+      "description": "Structured value expression for an attribute derivation: attribute and literal operands, arithmetic (add, sub, mul, div), coalesce and case. Arithmetic is numeric; NULL propagates, and division by zero yields NULL (as in DuckDB). A BoolExpr is also accepted so a derivation may stay a boolean predicate.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/operand"
+        },
+        {
+          "$ref": "#/$defs/boolExpr"
+        },
+        {
+          "title": "ValueExprArithmetic",
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "add",
+                "sub",
+                "mul",
+                "div"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/valueExpr"
+            },
+            "right": {
+              "$ref": "#/$defs/valueExpr"
+            }
+          },
+          "required": [
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "ValueExprCoalesce",
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "coalesce"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/valueExpr"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "ValueExprCase",
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "case"
+            },
+            "whens": {
+              "type": "array",
+              "items": {
+                "title": "ValueExprWhen",
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "$ref": "#/$defs/boolExpr"
+                  },
+                  "then": {
+                    "$ref": "#/$defs/valueExpr"
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "else": {
+              "$ref": "#/$defs/valueExpr"
+            }
+          },
+          "required": [
+            "op",
+            "whens"
           ],
           "additionalProperties": false
         }
@@ -782,10 +880,10 @@
           "$ref": "#/$defs/distribution"
         },
         "applicableWhen": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/boolExpr"
         },
         "derivation": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/valueExpr"
         },
         "classification": {
           "type": "string"
@@ -948,7 +1046,7 @@
           "type": "string"
         },
         "expr": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/boolExpr"
         }
       },
       "required": [

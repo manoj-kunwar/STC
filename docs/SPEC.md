@@ -80,7 +80,7 @@ Pieces:
 | D48 | **Naming standard governs physical names only**, as a structured setting: `{ case, maxLength, abbreviations, reservedWords, tablePrefix, tableSuffix }`. Logical names are free text | LOCKED |
 | D49 | **Closed `logicalType` set in v1:** string(length?), integer, bigint, decimal(p,s), boolean, date, timestamp, timestamp_tz, binary, uuid. Additions are minor format versions | LOCKED |
 | D50 | **VVL values keep author order** (order can be meaningful, e.g. ordinal grades); reorders are ops and show in diffs | LOCKED |
-| D51 | **Rules and conditions are a structured JSON expression tree** (`Expr`): `applicableWhen`, cross-attribute rules, derivations and DQ predicates. No SQL strings in model files | LOCKED |
+| D51 | **Rules and conditions are a structured JSON expression tree** (`Expr`): `applicableWhen`, cross-attribute rules, derivations and DQ predicates. No SQL strings in model files. *(Proposal #131, pending Mike: boolean expressions are `BoolExpr`, the former `Expr`; attribute `derivation` takes a `ValueExpr` — attribute/literal operands, `add`, `sub`, `mul`, `div`, `coalesce`, `case`, plus `BoolExpr` so a boolean derivation stays valid. Arithmetic is numeric, NULL propagates and division by zero yields NULL (as in DuckDB). Open: decimal precision of results. Additive: model `formatVersion` 1.14 (D56).)* | LOCKED |
 | D52 | **The canvas autosaves after each op batch**, so CLI/MCP writes rarely collide with unsaved canvas edits; undo stays on VS Code's stack | LOCKED |
 | D53 | **Distribution (interim):** `$schema` uses the placeholder host `https://schemas.stc.invalid/`; packages are private `@stc/*` until a public name is chosen before release; the VS Code extension bundles the CLI and registers `stc mcp` itself (per-platform builds) | LOCKED |
 | D54 | **`packages/publish`** is added in P3b for `stc publish` (renders canvas components statically); markdown/JSON diff renderers stay in `generators` | LOCKED |
@@ -207,7 +207,7 @@ Layout churn: `diagrams` last, keyed by ID, sorted; positions snap to a grid wit
 
 **Relationship / registry link:** `from`, `to`, `cardinality` (for 1:N, `from` is the one side), and optionality `fromOptional` / `toOptional` (D58; absent = unspecified); optional `physicalization`.
 
-**Expressions (D51):** `applicableWhen`, cross-attribute rules, derivations and DQ predicates are stored as a structured JSON `Expr` tree, e.g. `{ "op": "gt", "left": { "attr": "att_maturity_date" }, "right": { "attr": "att_start_date" } }`. Text forms above are shorthand.
+**Expressions (D51):** `applicableWhen`, cross-attribute rules and DQ predicates are stored as a structured JSON `BoolExpr` tree, e.g. `{ "op": "gt", "left": { "attr": "att_maturity_date" }, "right": { "attr": "att_start_date" } }`. A `derivation` takes a `ValueExpr`: attribute and literal operands (`{ "attr": … }`, `{ "value": … }`), arithmetic (`add`, `sub`, `mul`, `div` with `left`/`right`), `coalesce` (`args`), `case` (`whens: [{ when: BoolExpr, then: ValueExpr }]`, optional `else`) or a `BoolExpr`; e.g. `{ "op": "sub", "left": { "attr": "att_principal" }, "right": { "op": "coalesce", "args": [{ "attr": "att_provision" }, { "value": 0 }] } }`. Text forms above are shorthand. *(ValueExpr: #131 proposal, pending Mike.)*
 
 ## 6.5 The end-to-end loop (D39 — Mike's proven workflow)
 
