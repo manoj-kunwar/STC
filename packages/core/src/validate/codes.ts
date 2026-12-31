@@ -136,6 +136,15 @@ export const CODES = {
       'A rule, applicability or derivation compares an attribute that has a code list with a literal that is not in the list, so the condition can never hold for valid data. ' +
       'Usually it is a typo or a code that was removed. Change the literal to an existing code, or add the code to the list (addVvlValue).',
   },
+  DERIVATION_TYPE_INVALID: {
+    severity: 'error',
+    gates: ALL,
+    description: 'A derivation uses an operand, operator or branch type that cannot produce the attribute\'s type.',
+    fix: 'Use numeric operands for arithmetic, give coalesce and case branches one type, and derive a type the attribute can hold.',
+    explain:
+      'A derived attribute stores a ValueExpr. Arithmetic (add, sub, mul, div) works only on numeric operands (integer, bigint, decimal or a number literal); coalesce and case branches must all have the same type; and the result must fit the attribute it derives: numeric for a numeric attribute, boolean for a boolean, or text for a string, date, timestamp, binary or uuid. ' +
+      'Decimal precision and scale of a computed result are not checked. Change the operands or branches to matching types, or change the attribute logicalType.',
+  },
   REL_ENDPOINT_MISSING: {
     severity: 'error',
     gates: ALL,

@@ -1,5 +1,5 @@
 import { diag, parseRef, type Diagnostic, type RegistryView } from '@stc/core';
-import type { Attribute, DqDoc, Expectation, Expr, ModelDoc, ModelObject, Operand, Scenario } from '@stc/schema';
+import type { Attribute, DqDoc, Expectation, BoolExpr, ModelDoc, ModelObject, Operand, Scenario } from '@stc/schema';
 import { findAttr, findObject, isScd2, vvlOf, type Scope } from './resolve.js';
 import { asExpectation, seed } from './seed.js';
 
@@ -65,7 +65,7 @@ function attrOn(r: string, path: string, owner: string, obj: ModelObject | undef
 }
 
 /** Attribute refs on `obj`, and VVL codes compared with VVL-backed attributes. */
-function expr(e: Expr, path: string, owner: string, obj: ModelObject | undefined, s: Scope, out: Diagnostic[]): void {
+function expr(e: BoolExpr, path: string, owner: string, obj: ModelObject | undefined, s: Scope, out: Diagnostic[]): void {
   const operand = (o: Operand, p: string): ReturnType<typeof findAttr> => ('attr' in o ? attrOn(o.attr, `${p}/attr`, owner, obj, s, out) : undefined);
   const codes = (a: ReturnType<typeof findAttr>, values: readonly unknown[], at: (k: number) => string): void => {
     const vvl = a && vvlOf(a.attr, a.model, s);
@@ -156,7 +156,7 @@ function isRegExp(p: string): boolean {
 }
 
 // ── satisfiability ──────────────────────────────────────────────────────────
-// Sound, not complete: it reports only contradictions it can prove over the restricted Expr subset (conjunctions of
+// Sound, not complete: it reports only contradictions it can prove over the restricted BoolExpr subset (conjunctions of
 // comparisons, in, isNull, and negations of those) and treats anything else (or, mixed-type values) as satisfiable.
 // Cogitator fails loudly on what is left (ARCHITECTURE risk 4).
 
@@ -219,7 +219,7 @@ function bound(d: Dom, op: Cmp, v: Val): void {
  * Adds `e` as a row constraint: `mustBeTrue` for a scenario predicate (the row matches), otherwise "not FALSE",
  * which is how a hard expectation passes under SQL three-valued logic (a NULL operand passes a row rule).
  */
-function add(st: State, e: Expr, mustBeTrue: boolean, attr: (o: Operand) => Attribute | undefined, negated = false): void {
+function add(st: State, e: BoolExpr, mustBeTrue: boolean, attr: (o: Operand) => Attribute | undefined, negated = false): void {
   switch (e.op) {
     case 'and':
       if (!negated) e.args.forEach((x) => add(st, x, mustBeTrue, attr));
@@ -314,7 +314,7 @@ function contradicts(st: State): boolean {
 }
 
 /** The state proves `e` TRUE for every row (used to decide whether an applicableWhen scopes the scenario's rows). */
-function entails(st: State, e: Expr, attr: (o: Operand) => Attribute | undefined): boolean {
+function entails(st: State, e: BoolExpr, attr: (o: Operand) => Attribute | undefined): boolean {
   switch (e.op) {
     case 'and':
       return e.args.every((x) => entails(st, x, attr));

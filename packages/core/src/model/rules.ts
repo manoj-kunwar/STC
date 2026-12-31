@@ -1,4 +1,4 @@
-import type { Attribute, Expr, ModelDoc, ModelObject, Operand, Vvl } from '@stc/schema';
+import type { Attribute, BoolExpr, LogicalType, ModelDoc, ModelObject, Operand, ValueExpr, Vvl } from '@stc/schema';
 import type { OpContext, Rule } from '../doc/kind.js';
 import { parseRef } from '../ids/refs.js';
 import { diag, type Diagnostic, type ErrorCode, type Fix } from '../validate/codes.js';
@@ -93,14 +93,14 @@ function checkModel(doc: ModelDoc, ctx: OpContext): Diagnostic[] {
     return parseRef(o.attr).modelId === null ? a : undefined;
   }
 
-  function expr(e: Expr, path: string, objectId: string): void {
+  function boolExpr(e: BoolExpr, path: string, objectId: string): void {
     switch (e.op) {
       case 'and':
       case 'or':
-        e.args.forEach((x, k) => expr(x, `${path}/args/${k}`, objectId));
+        e.args.forEach((x, k) => boolExpr(x, `${path}/args/${k}`, objectId));
         return;
       case 'not':
-        expr(e.arg, `${path}/arg`, objectId);
+        boolExpr(e.arg, `${path}/arg`, objectId);
         return;
       case 'isNull':
         operand(e.arg, `${path}/arg`, objectId);
@@ -115,6 +115,125 @@ function checkModel(doc: ModelDoc, ctx: OpContext): Diagnostic[] {
         if ('value' in e.right) codes(l, [e.right.value], () => `${path}/right/value`, objectId);
         if ('value' in e.left) codes(r, [e.left.value], () => `${path}/left/value`, objectId);
       }
+    }
+  }
+
+  /** Value expressions use attribute refs the same way; a BoolExpr inside one is checked as a predicate. */
+  function valueExpr(e: ValueExpr, path: string, objectId: string): void {
+    if ('attr' in e) {
+      operand(e, path, objectId);
+      return;
+    }
+    if ('value' in e) return;
+    switch (e.op) {
+      case 'add':
+      case 'sub':
+      case 'mul':
+      case 'div':
+        valueExpr(e.left, `${path}/left`, objectId);
+        valueExpr(e.right, `${path}/right`, objectId);
+        return;
+      case 'coalesce':
+        e.args.forEach((x, k) => valueExpr(x, `${path}/args/${k}`, objectId));
+        return;
+      case 'case':
+        e.whens.forEach((w, k) => {
+          boolExpr(w.when, `${path}/whens/${k}/when`, objectId);
+          valueExpr(w.then, `${path}/whens/${k}/then`, objectId);
+        });
+        if (e.else !== undefined) valueExpr(e.else, `${path}/else`, objectId);
+        return;
+      default:
+        boolExpr(e, path, objectId);
+    }
+  }
+
+  /** Coarse type of an attribute or value expression, for checking derivation operands. `unknown` skips the check. */
+  type Kind = 'number' | 'string' | 'boolean' | 'unknown';
+  const KIND: Readonly<Record<LogicalType, Kind>> = {
+    integer: 'number',
+    bigint: 'number',
+    decimal: 'number',
+    boolean: 'boolean',
+    string: 'string',
+    date: 'string',
+    timestamp: 'string',
+    timestamp_tz: 'string',
+    binary: 'string',
+    uuid: 'string',
+  };
+
+  /** Resolves an attribute ref quietly for type checks (cross-model refs need a registry); missing refs are reported elsewhere. */
+  function attrOf(r: string): Attribute | undefined {
+    const { modelId, id } = parseRef(r);
+    if (modelId === null) return attrs.get(id);
+    const res = ctx.registry?.resolve(r, self, doc.imports);
+    return res?.ok ? (res.entity as Attribute) : undefined;
+  }
+
+  function kindOfValue(e: ValueExpr, path: string, objectId: string): Kind {
+    if ('attr' in e) {
+      const a = attrOf(e.attr);
+      return a ? KIND[a.logicalType] : 'unknown';
+    }
+    if ('value' in e) return typeof e.value === 'number' ? 'number' : typeof e.value === 'boolean' ? 'boolean' : 'string';
+    switch (e.op) {
+      case 'and':
+      case 'or':
+      case 'not':
+      case 'eq':
+      case 'ne':
+      case 'lt':
+      case 'le':
+      case 'gt':
+      case 'ge':
+      case 'in':
+      case 'isNull':
+        return 'boolean';
+      case 'add':
+      case 'sub':
+      case 'mul':
+      case 'div': {
+        const l = kindOfValue(e.left, `${path}/left`, objectId);
+        const r = kindOfValue(e.right, `${path}/right`, objectId);
+        if (l !== 'unknown' && l !== 'number') {
+          out.push(diag('DERIVATION_TYPE_INVALID', `${path}/left`, objectId, `Arithmetic on ${objectId} needs a numeric operand, but the left operand is ${l}.`, `Use a numeric attribute or literal as the left operand (${e.op} works on integer, bigint and decimal).`));
+        }
+        if (r !== 'unknown' && r !== 'number') {
+          out.push(diag('DERIVATION_TYPE_INVALID', `${path}/right`, objectId, `Arithmetic on ${objectId} needs a numeric operand, but the right operand is ${r}.`, `Use a numeric attribute or literal as the right operand (${e.op} works on integer, bigint and decimal).`));
+        }
+        return l === 'unknown' && r === 'unknown' ? 'unknown' : 'number';
+      }
+      case 'coalesce': {
+        return unify(e.args.map((x, k) => [kindOfValue(x, `${path}/args/${k}`, objectId), `${path}/args/${k}`, `coalesce argument ${k + 1}`] as const), `${e.op} on ${objectId}`, objectId);
+      }
+      case 'case': {
+        const branches: (readonly [Kind, string, string])[] = e.whens.map((w, k) => [kindOfValue(w.then, `${path}/whens/${k}/then`, objectId), `${path}/whens/${k}/then`, `case branch ${k + 1}`] as const);
+        if (e.else !== undefined) branches.push([kindOfValue(e.else, `${path}/else`, objectId), `${path}/else`, 'case else'] as const);
+        return unify(branches, `${e.op} on ${objectId}`, objectId);
+      }
+    }
+  }
+
+  /** All branches of coalesce/case must share one kind; the first known kind is the result. Mismatches are reported at the branch. */
+  function unify(branches: readonly (readonly [Kind, string, string])[], what: string, objectId: string): Kind {
+    const first = branches.find(([k]) => k !== 'unknown');
+    if (!first) return 'unknown';
+    const [kind] = first;
+    for (const [k, path, label] of branches) {
+      if (k !== 'unknown' && k !== kind) {
+        out.push(diag('DERIVATION_TYPE_INVALID', path, objectId, `${label} of ${what} is ${k}, but the other branches are ${kind}.`, `Make every branch of ${what} the same type (${kind}).`));
+      }
+    }
+    return kind;
+  }
+
+  /** The derivation's result must fit the attribute it derives. Precision and scale of arithmetic results are not checked yet. */
+  function derivation(a: Attribute, e: ValueExpr, path: string): void {
+    const want = KIND[a.logicalType];
+    const got = kindOfValue(e, path, a.id);
+    if (got !== 'unknown' && got !== want) {
+      out.push(diag('DERIVATION_TYPE_INVALID', path, a.id, `The derivation of ${a.id} produces ${got}, but ${a.id} is ${a.logicalType}.`, `Make the derivation produce a ${want} value, or change the logical type of ${a.id}.`));
     }
   }
 
@@ -191,13 +310,16 @@ function checkModel(doc: ModelDoc, ctx: OpContext): Diagnostic[] {
     params?.partitionBy?.forEach((a, k) => ref(a, `${p}/physicalization/params/partitionBy/${k}`, o.id, own, 'REF_DANGLING'));
     params?.clusterBy?.forEach((a, k) => ref(a, `${p}/physicalization/params/clusterBy/${k}`, o.id, own, 'REF_DANGLING'));
     params?.columns?.forEach((c, k) => ref(c.attr, `${p}/physicalization/params/columns/${k}/attr`, o.id, own, 'REF_DANGLING'));
-    o.rules?.forEach((r, k) => expr(r.expr, `${p}/rules/${k}/expr`, o.id));
+    o.rules?.forEach((r, k) => boolExpr(r.expr, `${p}/rules/${k}/expr`, o.id));
     o.attributes.forEach((a, j) => {
       const ap = `${p}/attributes/${j}`;
       if (a.vvlRef !== undefined) ref(a.vvlRef, `${ap}/vvlRef`, a.id, vvls, 'VVL_UNKNOWN', [{ title: `Unassign the code list from ${a.id}`, ops: [{ op: 'assignVvl', attributeId: a.id, vvlRef: null }] }]);
       a.distribution?.correlations?.forEach((c, k) => ref(c.attr, `${ap}/distribution/correlations/${k}/attr`, a.id, attrs, 'REF_DANGLING'));
-      if (a.applicableWhen) expr(a.applicableWhen, `${ap}/applicableWhen`, a.id);
-      if (a.derivation) expr(a.derivation, `${ap}/derivation`, a.id);
+      if (a.applicableWhen) boolExpr(a.applicableWhen, `${ap}/applicableWhen`, a.id);
+      if (a.derivation) {
+        valueExpr(a.derivation, `${ap}/derivation`, a.id);
+        derivation(a, a.derivation, `${ap}/derivation`);
+      }
       if (a.fkOf) fkOf(a.fkOf, o, ap, a.id);
     });
   });

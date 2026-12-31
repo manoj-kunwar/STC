@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schemas.stc.invalid/model.schema.v1.json",
+  "formatVersion": "1.14",
+  "model": {
+    "id": "fixture",
+    "name": "Fixture"
+  },
+  "settings": {},
+  "imports": [],
+  "vvls": [],
+  "objects": [
+    {
+      "attributes": [
+        {
+          "id": "att_principal",
+          "keyRole": "primary",
+          "logicalType": "decimal",
+          "name": "Principal",
+          "nullable": false,
+          "precision": 18,
+          "scale": 2
+        },
+        {
+          "derivation": {
+            "value": 42
+          },
+          "id": "att_label",
+          "logicalType": "string",
+          "name": "Label"
+        }
+      ],
+      "id": "obj_loan",
+      "layers": [
+        "logical"
+      ],
+      "name": "Loan"
+    }
+  ],
+  "relationships": [],
+  "physical": [],
+  "diagrams": []
+}

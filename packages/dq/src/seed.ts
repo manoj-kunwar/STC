@@ -1,5 +1,5 @@
 import { uniqueId, type RegistryView } from '@stc/core';
-import type { DqOp, Expectation, ExpectationCheck, Expr } from '@stc/schema';
+import type { DqOp, Expectation, ExpectationCheck, BoolExpr } from '@stc/schema';
 import type { ModelDoc } from '@stc/schema';
 import { isScd2, rolledUpInto } from './resolve.js';
 
@@ -23,7 +23,7 @@ export const asExpectation = (op: AddExpectationOp): Expectation => withoutOp(op
 export function seed(model: ModelDoc, registry?: RegistryView): AddExpectationOp[] {
   const out: AddExpectationOp[] = [];
   const taken = new Set<string>();
-  const add = (slug: string, name: string, check: ExpectationCheck, applicableWhen?: Expr): void => {
+  const add = (slug: string, name: string, check: ExpectationCheck, applicableWhen?: BoolExpr): void => {
     const id = uniqueId('exp', slug, taken);
     taken.add(id);
     out.push({ op: 'addExpectation', id, name, severity: 'error', source: 'generated', check, ...(applicableWhen ? { applicableWhen } : {}) });

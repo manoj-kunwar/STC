@@ -1,0 +1,126 @@
+{
+  "$schema": "https://schemas.stc.invalid/model.schema.v1.json",
+  "formatVersion": "1.14",
+  "model": {
+    "id": "fixture",
+    "name": "Fixture"
+  },
+  "settings": {},
+  "imports": [],
+  "vvls": [],
+  "objects": [
+    {
+      "attributes": [
+        {
+          "id": "att_principal",
+          "keyRole": "primary",
+          "logicalType": "decimal",
+          "name": "Principal",
+          "nullable": false,
+          "precision": 18,
+          "scale": 2
+        },
+        {
+          "id": "att_provision",
+          "logicalType": "decimal",
+          "name": "Provision",
+          "nullable": true,
+          "precision": 18,
+          "scale": 2
+        },
+        {
+          "id": "att_label",
+          "logicalType": "string",
+          "name": "Label"
+        },
+        {
+          "derivation": {
+            "left": {
+              "attr": "att_principal"
+            },
+            "op": "sub",
+            "right": {
+              "args": [
+                {
+                  "attr": "att_provision"
+                },
+                {
+                  "value": 0
+                }
+              ],
+              "op": "coalesce"
+            }
+          },
+          "id": "att_net_exposure",
+          "logicalType": "decimal",
+          "name": "Net exposure",
+          "precision": 18,
+          "scale": 2
+        },
+        {
+          "derivation": {
+            "else": {
+              "value": "small"
+            },
+            "op": "case",
+            "whens": [
+              {
+                "then": {
+                  "value": "large"
+                },
+                "when": {
+                  "left": {
+                    "attr": "att_principal"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 1000
+                  }
+                }
+              },
+              {
+                "then": {
+                  "value": "medium"
+                },
+                "when": {
+                  "left": {
+                    "attr": "att_principal"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 100
+                  }
+                }
+              }
+            ]
+          },
+          "id": "att_band",
+          "logicalType": "string",
+          "name": "Band"
+        },
+        {
+          "derivation": {
+            "left": {
+              "attr": "att_principal"
+            },
+            "op": "gt",
+            "right": {
+              "value": 0
+            }
+          },
+          "id": "att_matured",
+          "logicalType": "boolean",
+          "name": "Matured"
+        }
+      ],
+      "id": "obj_loan",
+      "layers": [
+        "logical"
+      ],
+      "name": "Loan"
+    }
+  ],
+  "relationships": [],
+  "physical": [],
+  "diagrams": []
+}

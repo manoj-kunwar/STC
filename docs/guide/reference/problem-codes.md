@@ -9,6 +9,7 @@ Every problem STC reports has a code. This page says what each one means and how
 | [ALTER_NEEDS_BACKFILL](#alter_needs_backfill) | warning | An alter-mode DDL compile needs data work from you: alter.contract.sql drops data that new columns or tables take over, sets columns NOT NULL, or drops and recreates a table. |
 | [BUSINESS_KEY_CONFLICT](#business_key_conflict) | error | A file from before formatVersion 1.8 has an object businessKey that differs from its primary-key attributes, or names an attribute the object does not have. |
 | [DDL_DESTRUCTIVE_CHANGE](#ddl_destructive_change) | error | An alter-mode DDL compile would drop a table or column, change a column type other than by widening, re-partition a table, or move it to another catalog or schema; refused unless allowDestructive. |
+| [DERIVATION_TYPE_INVALID](#derivation_type_invalid) | error | A derivation uses an operand, operator or branch type that cannot produce the attribute's type. |
 | [FK_ATTRIBUTE_INVALID](#fk_attribute_invalid) | error | An attribute declared as a relationship FK (fkOf) is on the wrong side, does not match a key the relationship references, has a different physical type, or is declared or pinned twice. |
 | [FK_ATTRIBUTE_LOOP](#fk_attribute_loop) | warning | Key attributes inherit their value from each other in a loop through fkOf, so no table assigns the value first. |
 | [FMT_NOT_CANONICAL](#fmt_not_canonical) | warning | The file is valid but not in canonical form; re-serializing would change it. |
@@ -79,6 +80,16 @@ An alter-mode DDL compile would drop a table or column, change a column type oth
 **Fix:** Review the data impact, then compile again with --allow-destructive, or revert the model change.
 
 In alter mode the DDL target compares two physical layers and emits ALTER statements. Dropping a table or column, changing a type other than by widening, re-partitioning, or moving a table to another catalog or schema can lose data, so it is refused by default. If the model change is intended, review the data impact and compile again with --allow-destructive; otherwise revert the change that caused it. If the tables are already in the new catalog and schema, pass --catalog and --schema to alter them in place.
+
+This is an error: STC refuses the change or the compile until it is fixed.
+
+## DERIVATION_TYPE_INVALID
+
+A derivation uses an operand, operator or branch type that cannot produce the attribute's type.
+
+**Fix:** Use numeric operands for arithmetic, give coalesce and case branches one type, and derive a type the attribute can hold.
+
+A derived attribute stores a ValueExpr. Arithmetic (add, sub, mul, div) works only on numeric operands (integer, bigint, decimal or a number literal); coalesce and case branches must all have the same type; and the result must fit the attribute it derives: numeric for a numeric attribute, boolean for a boolean, or text for a string, date, timestamp, binary or uuid. Decimal precision and scale of a computed result are not checked. Change the operands or branches to matching types, or change the attribute logicalType.
 
 This is an error: STC refuses the change or the compile until it is fixed.
 

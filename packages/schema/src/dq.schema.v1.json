@@ -226,7 +226,7 @@
               "$ref": "model.schema.v1.json#/$defs/objectId"
             },
             "expr": {
-              "$ref": "model.schema.v1.json#/$defs/expr"
+              "$ref": "model.schema.v1.json#/$defs/boolExpr"
             }
           },
           "required": [
@@ -311,7 +311,7 @@
               "$ref": "model.schema.v1.json#/$defs/attributeRef"
             },
             "filter": {
-              "$ref": "model.schema.v1.json#/$defs/expr"
+              "$ref": "model.schema.v1.json#/$defs/boolExpr"
             },
             "groupBy": {
               "type": "array",
@@ -407,7 +407,7 @@
         },
         "applicableWhen": {
           "description": "Only rows matching this Expr are checked.",
-          "$ref": "model.schema.v1.json#/$defs/expr"
+          "$ref": "model.schema.v1.json#/$defs/boolExpr"
         },
         "check": {
           "$ref": "#/$defs/check"
@@ -491,7 +491,7 @@
           "$ref": "model.schema.v1.json#/$defs/objectId"
         },
         "predicate": {
-          "$ref": "model.schema.v1.json#/$defs/expr"
+          "$ref": "model.schema.v1.json#/$defs/boolExpr"
         },
         "coverage": {
           "$ref": "#/$defs/coverage"
