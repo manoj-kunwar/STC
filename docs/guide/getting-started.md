@@ -12,7 +12,7 @@ Pick the start that fits you:
 STC is not in the VS Code Marketplace or on npm yet, so you build it from source. You need Git, Node.js 22.12 or later, and pnpm.
 
 ```sh
-git clone https://github.com/mickyopenigen/STC.git stc
+git clone https://github.com/manoj-kunwar/STC.git stc
 cd stc
 pnpm install
 pnpm -r build
